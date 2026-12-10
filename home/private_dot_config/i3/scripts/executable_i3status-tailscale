@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# i3status only sees that tailscale0 exists, and `tailscale down` keeps it,
+# so the TS block is rewritten from tailscaled's own state.
+set -u
+
+TS_UP='"color":"#a6e3a1","markup":"pango","full_text":"TS: yes"'
+TS_DOWN='"color":"#f38ba8","markup":"pango","full_text":"TS: no"'
+
+tailscale_running() {
+  tailscale status --json --peers=false 2>/dev/null | jq -e '.BackendState == "Running"' >/dev/null
+}
+
+i3status | while IFS= read -r line; do
+  if [[ $line == *"$TS_UP"* ]] && ! tailscale_running; then
+    line=${line/"$TS_UP"/"$TS_DOWN"}
+  fi
+  printf '%s\n' "$line"
+done
